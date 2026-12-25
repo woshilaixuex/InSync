@@ -1,0 +1,30 @@
+# Gradle, Kotlin, and Android build outputs
+.gradle/
+.kotlin/
+build/
+.externalNativeBuild/
+.cxx/
+captures/
+*.apk
+*.aab
+
+# Android Studio and local SDK configuration
+.idea/
+*.iml
+local.properties
+
+# Local signing files and credentials
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+!.env.example
+
+# Machine-specific files and JVM crash reports
+.DS_Store
+Thumbs.db
+hs_err_pid*.log
+replay_pid*.log
+java_pid*.hprof

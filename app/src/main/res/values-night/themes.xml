@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.InSync" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#91B1FF</item>
+        <item name="android:windowBackground">#10151F</item>
+    </style>
+</resources>
