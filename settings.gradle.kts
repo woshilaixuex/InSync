@@ -1,6 +1,6 @@
 pluginManagement {
     repositories {
-        // AGP and its build-time dependencies resolve here, before app dependencies.
+        // 先从这里解析 Android Gradle 插件（AGP）及其构建依赖，再解析应用依赖。
         maven("https://maven.aliyun.com/repository/google") {
             content {
                 includeGroupAndSubgroups("com.android")

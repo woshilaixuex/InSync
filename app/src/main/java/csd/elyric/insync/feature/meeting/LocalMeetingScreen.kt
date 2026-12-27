@@ -41,7 +41,11 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import csd.elyric.insync.BuildConfig
 import csd.elyric.insync.R
+import csd.elyric.insync.media.AudioTuning
+import csd.elyric.insync.media.EffectState
+import csd.elyric.insync.media.VoiceEffect
 import csd.elyric.insync.media.LiveCamera
 import csd.elyric.insync.media.LocalCameraPreview
 import csd.elyric.insync.media.captureMicrophone
@@ -66,6 +70,9 @@ internal fun LocalMeetingScreen(
     var denied by rememberSaveable { mutableStateOf<Int?>(null) }
     var failure by remember { mutableStateOf<Int?>(null) }
     val level = remember { mutableStateOf<Int?>(null) }
+    var tuning by rememberSaveable { mutableStateOf(AudioTuning()) }
+    var showAudioSettings by rememberSaveable { mutableStateOf(false) }
+    var effectStates by remember { mutableStateOf(emptyMap<VoiceEffect, EffectState>()) }
     var streaming by remember { mutableStateOf<LiveCamera?>(null) }
 
     fun granted(permission: String) =
@@ -95,7 +102,7 @@ internal fun LocalMeetingScreen(
         if (missing.isNotEmpty()) request.launch(missing.toTypedArray())
     }
 
-    // Apply the entry choices only once. Rotation must not undo a manual mute.
+    // 仅在首次入会时应用入会设置，避免旋转屏幕后自动解除手动静音。
     LaunchedEffect(foreground) {
         if (!foreground) {
             streaming = null
@@ -110,9 +117,15 @@ internal fun LocalMeetingScreen(
     }
     LaunchedEffect(microphone, foreground) {
         level.value = null
+        effectStates = emptyMap()
         if (microphone && foreground && granted(RECORD_AUDIO)) {
             try {
-                captureMicrophone(context) { level.value = it }
+                captureMicrophone(
+                    context,
+                    tuning = { tuning },
+                    onEffects = { effectStates = it },
+                    onLevel = { level.value = it },
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: RuntimeException) {
@@ -128,9 +141,9 @@ internal fun LocalMeetingScreen(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 14.dp),
         ) {
-            RoomHeader(room)
+            RoomHeader(room) { showAudioSettings = true }
             Box(Modifier.fillMaxWidth().weight(1f)) {
-                ParticipantTile(nickname, microphone, level, camera, streaming) {
+                ParticipantTile(nickname, microphone, level, camera, streaming, tuning.volume > 0f) {
                     if (foreground && camera && granted(CAMERA)) {
                         key(front) {
                             LocalCameraPreview(
@@ -168,6 +181,15 @@ internal fun LocalMeetingScreen(
     }
 
     val message = denied ?: failure
+    if (BuildConfig.SHOW_MEETING_DIAGNOSTICS && showAudioSettings && message == null) {
+        AudioSettingsDialog(
+            tuning = tuning,
+            states = effectStates,
+            microphone = microphone,
+            onChange = { tuning = it },
+            onDismiss = { showAudioSettings = false },
+        )
+    }
     if (message != null) {
         fun dismiss() {
             denied = null

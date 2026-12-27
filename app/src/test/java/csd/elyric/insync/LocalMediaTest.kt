@@ -1,11 +1,44 @@
 package csd.elyric.insync
 
 import csd.elyric.insync.media.pcmDbfs
+import csd.elyric.insync.media.writePcm
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import csd.elyric.insync.feature.meeting.formatMeetingTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LocalMediaTest {
+    @Test
+    fun partialWritesPreserveOrderAndExcludeStaleTail() = runBlocking {
+        val played = mutableListOf<Short>()
+        writePcm(shortArrayOf(-12, 1, 57, 0, 2, 999), 5) { buffer, offset, length ->
+            val accepted = minOf(2, length)
+            repeat(accepted) { played.add(buffer[offset + it]) }
+            accepted
+        }
+        assertEquals(listOf<Short>(-12, 1, 57, 0, 2), played)
+    }
+
+    @Test
+    fun cancellationStopsPlaybackBeforeTheNextWrite() = runBlocking {
+        var writes = 0
+        launch {
+            writePcm(shortArrayOf(3, 5, 7), 3) { _, _, _ ->
+                writes++
+                cancel()
+                1
+            }
+        }.join()
+        assertEquals(1, writes)
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun stalledOutputDoesNotSpinForever() = runBlocking {
+        writePcm(shortArrayOf(1), 1) { _, _, _ -> 0 }
+    }
+
     @Test
     fun timeKeepsHoursInLongMeetings() {
         assertEquals("00:00", formatMeetingTime(0))

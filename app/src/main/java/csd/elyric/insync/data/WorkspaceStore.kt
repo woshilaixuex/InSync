@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.OutputStream
 
-// Keep the old envelope so existing nicknames and preferences survive the upgrade.
+// 沿用旧版文件结构，升级后仍能读取原有昵称和入会偏好。
 @Serializable
 internal data class StoredProfile(val profile: Profile = Profile())
 

@@ -36,7 +36,7 @@ internal class JsonMockInterceptor(private val openAsset: (String) -> InputStrea
             .build()
     }
 
-    // Keep @Path placeholders so all IDs use the same fixture. @Url has no static path.
+    // 保留 @Path 占位符，让不同 ID 共用同一份模拟数据。使用 @Url 时，取实际请求路径。
     private fun Request.apiPath(): String {
         val template = tag(Invocation::class.java)?.method()?.annotations?.firstNotNullOfOrNull {
             when (it) {

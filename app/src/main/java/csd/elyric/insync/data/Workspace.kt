@@ -16,7 +16,7 @@ data class Friend(val id: String, val name: String, val account: String)
 data class Meeting(
     val id: String,
     val title: String,
-    // A local agenda uses the date and wall-clock time selected by the user.
+    // 日程按用户选择的日期和当地时间保存。
     val epochDay: Long,
     val minuteOfDay: Int,
 )

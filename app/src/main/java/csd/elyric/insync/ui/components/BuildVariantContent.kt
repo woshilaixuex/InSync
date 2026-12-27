@@ -3,7 +3,7 @@ package csd.elyric.insync.ui.components
 import androidx.compose.runtime.Composable
 import csd.elyric.insync.BuildConfig
 
-/** Defaults to the current build type. Pass a Gradle feature flag to switch just one component. */
+/** 默认按当前构建类型切换内容，也可以传入 Gradle 功能开关单独控制此组件。 */
 @Composable
 fun BuildVariantContent(
     debug: @Composable () -> Unit,

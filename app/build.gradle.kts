@@ -45,7 +45,7 @@ android {
         }
         release {
             buildConfigField("boolean", "MOCK_NETWORK", "false")
-            // Local, installable prototype build. This development certificate is not for store publication.
+            // 本机试装包使用开发证书签名，该证书不用于应用商店发布。
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             buildConfigField("boolean", "SHOW_MEETING_DIAGNOSTICS", "false")

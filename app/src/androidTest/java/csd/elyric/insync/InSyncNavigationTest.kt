@@ -138,12 +138,30 @@ class InSyncNavigationTest {
     }
 
     @Test
+    fun audioSettingsCanBeChangedBeforeUnmutingAndReset() {
+        tab("会议").performClick()
+        ui.onNodeWithText("快速会议").performClick()
+        ui.onNodeWithText("开始本地会议").performClick()
+        ui.onNodeWithContentDescription("音频调试").performClick()
+        ui.onNodeWithText("回声消除 · AEC").assertIsOn().performClick().assertIsOff()
+        ui.onNodeWithText("自动增益 · AGC").assertIsOff().performClick().assertIsOn()
+        ui.onNodeWithText("完成").performClick()
+        ui.onNodeWithContentDescription("麦克风已关闭").assertIsDisplayed()
+        ui.onNodeWithContentDescription("音频调试").performClick()
+        ui.onNodeWithText("回声消除 · AEC").assertIsOff()
+        ui.onNodeWithText("恢复默认").performClick()
+        ui.onNodeWithText("回声消除 · AEC").assertIsOn()
+        ui.onNodeWithText("自动增益 · AGC").assertIsOff()
+    }
+
+    @Test
     fun meetingControlsCanStartAndStopLocalMicrophoneAndCamera() {
         grantMediaPermissions()
         ui.onNodeWithText("快速会议").performClick()
         ui.onNodeWithText("开始本地会议").performClick()
         ui.onNodeWithContentDescription("麦克风已关闭").performClick()
         waitForStatus("dBFS")
+        ui.onNodeWithText("耳返中").assertIsDisplayed()
         ui.onNodeWithContentDescription("麦克风已开启").assertIsDisplayed()
         ui.onNodeWithContentDescription("摄像头已关闭").performClick()
         ui.onNodeWithContentDescription("摄像头已开启").assertIsDisplayed()
@@ -154,6 +172,7 @@ class InSyncNavigationTest {
         ui.onNodeWithContentDescription("摄像头已关闭").assertIsDisplayed()
         ui.onNodeWithContentDescription("麦克风已开启").performClick()
         ui.onNodeWithContentDescription("麦克风已关闭").assertIsDisplayed()
+        ui.onNodeWithText("耳返中").assertDoesNotExist()
         ui.onNodeWithText("结束会议").performClick()
     }
 

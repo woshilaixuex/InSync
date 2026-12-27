@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +61,7 @@ private val secondary = Color(0xFFBDCAE1)
 private val overlay = Color(0xA60D1526)
 
 @Composable
-internal fun RoomHeader(room: String) {
+internal fun RoomHeader(room: String, openAudioSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -74,6 +75,14 @@ internal fun RoomHeader(room: String) {
             )
         }
         RoomTimer()
+        if (BuildConfig.SHOW_MEETING_DIAGNOSTICS) {
+            IconButton(onClick = openAudioSettings) {
+                Icon(
+                    painterResource(R.drawable.ic_sliders), stringResource(R.string.audio_settings),
+                    modifier = Modifier.size(23.dp), tint = mint,
+                )
+            }
+        }
     }
 }
 
@@ -116,6 +125,7 @@ internal fun ParticipantTile(
     level: State<Int?>,
     camera: Boolean,
     streaming: LiveCamera?,
+    monitoring: Boolean,
     preview: @Composable () -> Unit,
 ) {
     val name = if (nickname.isBlank()) stringResource(R.string.participant_local)
@@ -158,6 +168,9 @@ internal fun ParticipantTile(
         ) {
             Icon(painterResource(R.drawable.ic_brand), null, Modifier.size(15.dp), tint = Color(0xFF97BEFF))
             Text(stringResource(R.string.local_only_badge), style = MaterialTheme.typography.labelSmall)
+            if (microphone && monitoring && level.value != null) {
+                Text(stringResource(R.string.monitor_active), color = mint, style = MaterialTheme.typography.labelSmall)
+            }
         }
         Row(
             Modifier.align(Alignment.BottomStart).padding(12.dp)

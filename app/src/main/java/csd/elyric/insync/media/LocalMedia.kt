@@ -21,14 +21,16 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import csd.elyric.insync.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
-/** 16-bit PCM power relative to full scale. -60 dBFS is the bottom of the meter. */
+/** 计算 16 位 PCM 相对于满刻度的电平，电平表下限为 -60 dBFS。 */
 internal fun pcmDbfs(samples: ShortArray, length: Int = samples.size): Int {
     val count = length.coerceIn(0, samples.size)
     if (count == 0) return -60
@@ -42,8 +44,13 @@ internal fun pcmDbfs(samples: ShortArray, length: Int = samples.size): Int {
     return (10 * log10(power)).roundToInt().coerceIn(-60, 0)
 }
 
-/** Only the level leaves this worker. The PCM buffer is reused and never persisted. */
-internal suspend fun captureMicrophone(context: Context, onLevel: (Int) -> Unit) = withContext(Dispatchers.IO) {
+/** 每帧回放 20 毫秒的麦克风音频，每秒最多更新 10 次输入电平。 */
+internal suspend fun captureMicrophone(
+    context: Context,
+    tuning: () -> AudioTuning,
+    onEffects: (Map<VoiceEffect, EffectState>) -> Unit,
+    onLevel: (Int) -> Unit,
+) = withContext(Dispatchers.IO) {
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
         throw SecurityException("Microphone permission revoked")
     }
@@ -52,22 +59,46 @@ internal suspend fun captureMicrophone(context: Context, onLevel: (Int) -> Unit)
     val encoding = AudioFormat.ENCODING_PCM_16BIT
     val minimumBytes = AudioRecord.getMinBufferSize(rate, channel, encoding)
     check(minimumBytes > 0) { "Audio input format unavailable" }
-    val buffer = ShortArray(rate / 10)
+    val buffer = ShortArray(rate / 50)
     val recorder = AudioRecord(
         MediaRecorder.AudioSource.MIC, rate, channel, encoding,
         maxOf(minimumBytes, buffer.size * Short.SIZE_BYTES * 2),
     )
+    var effects: VoiceEffects? = null
     try {
         check(recorder.state == AudioRecord.STATE_INITIALIZED)
-        recorder.startRecording()
-        check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-        while (currentCoroutineContext().isActive) {
-            val count = recorder.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
-            check(count > 0) { "Audio input stopped ($count)" }
-            val level = pcmDbfs(buffer, count)
-            withContext(Dispatchers.Main.immediate) { onLevel(level) }
+        if (BuildConfig.SHOW_MEETING_DIAGNOSTICS) effects = VoiceEffects(recorder.audioSessionId)
+        var volume = tuning().volume
+        var enabled: Set<VoiceEffect>? = null
+        PcmVoiceOutput(rate, volume).use { output ->
+            recorder.startRecording()
+            check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
+            var samplesUntilMeter = 0
+            while (currentCoroutineContext().isActive) {
+                // 在音频线程按帧应用改动，拖动音量滑杆时无需重启录音或重新配置音效。
+                val settings = tuning()
+                if (effects != null && enabled != settings.enabled) {
+                    enabled = settings.enabled
+                    val states = effects.configure(settings.enabled)
+                    launch(Dispatchers.Main.immediate) { onEffects(states) }
+                }
+                if (volume != settings.volume) {
+                    volume = settings.volume
+                    output.setVolume(volume)
+                }
+                val count = recorder.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
+                check(count > 0) { "Audio input stopped ($count)" }
+                output.write(buffer, count)
+                samplesUntilMeter -= count
+                if (samplesUntilMeter <= 0) {
+                    val level = pcmDbfs(buffer, count)
+                    launch(Dispatchers.Main.immediate) { onLevel(level) }
+                    samplesUntilMeter = rate / 10
+                }
+            }
         }
     } finally {
+        effects?.close()
         recorder.release()
     }
 }
