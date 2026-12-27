@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -18,20 +20,31 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        val apiBaseUrl = providers.gradleProperty("apiBaseUrl").orElse("").get().trim()
+        if (apiBaseUrl.isNotEmpty()) {
+            val endpoint = URI(apiBaseUrl)
+            require(endpoint.scheme == "https" && endpoint.host != null && apiBaseUrl.endsWith('/')) {
+                "apiBaseUrl must be an HTTPS URL ending in /"
+            }
+        }
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         configureEach {
-            resValue("string", "app_name", appNameFor(name))
+            resValue("string", "in_sync", appNameFor(name))
         }
         debug {
+            val mockNetwork = providers.gradleProperty("mockNetwork").orNull?.toBooleanStrict() ?: true
+            buildConfigField("boolean", "MOCK_NETWORK", mockNetwork.toString())
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             buildConfigField("boolean", "SHOW_MEETING_DIAGNOSTICS", "true")
         }
         release {
+            buildConfigField("boolean", "MOCK_NETWORK", "false")
             // Local, installable prototype build. This development certificate is not for store publication.
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
@@ -68,6 +81,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.serialization)
+    implementation(libs.okhttp)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.camera.core)

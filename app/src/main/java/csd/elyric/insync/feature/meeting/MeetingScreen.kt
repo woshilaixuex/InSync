@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -46,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import csd.elyric.insync.R
+import csd.elyric.insync.data.ListStatus
 import csd.elyric.insync.data.Meeting
 import csd.elyric.insync.data.Profile
 import csd.elyric.insync.data.Workspace
@@ -81,6 +83,7 @@ internal fun MeetingScreen(
     saveProfile: (Profile) -> Unit,
     saveMeeting: (Meeting) -> Unit,
     removeMeeting: (String) -> Unit,
+    retry: () -> Unit,
     startLocalMeeting: (LocalMeetingRequest) -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -123,13 +126,17 @@ internal fun MeetingScreen(
                     ActionButton(MeetingAction.Join, R.drawable.ic_plus, InSyncMint, Modifier.weight(1f)) {
                         action = MeetingAction.Join
                     }
-                    ActionButton(MeetingAction.Schedule, R.drawable.ic_schedule, InSyncOrange, Modifier.weight(1f)) {
+                    ActionButton(
+                        MeetingAction.Schedule, R.drawable.ic_schedule, InSyncOrange, Modifier.weight(1f),
+                        enabled = workspace.meetingsStatus == ListStatus.Ready,
+                    ) {
                         action = MeetingAction.Schedule
                     }
                 }
             }
             agenda(
                 date, today, workspace.meetingsOn(date.toEpochDay()), ::select,
+                status = workspace.meetingsStatus, retry = retry,
                 onEdit = {
                     editingId = it.id
                     action = MeetingAction.Schedule
@@ -226,10 +233,12 @@ private fun ActionButton(
     @DrawableRes icon: Int,
     color: Color,
     modifier: Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
+        modifier.alpha(if (enabled) 1f else 0.45f).clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

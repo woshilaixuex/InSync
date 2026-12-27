@@ -18,6 +18,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,6 +62,8 @@ fun InSyncApp(
     removeFriend: (String) -> Unit,
     saveMeeting: (Meeting) -> Unit,
     removeMeeting: (String) -> Unit,
+    loadFriends: () -> Unit = {},
+    loadMeetings: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -89,12 +92,14 @@ fun InSyncApp(
             exitTransition = { fadeOut(tween(110)) },
         ) {
             composable(Tab.Meetings.name) {
-                MeetingScreen(workspace, saveProfile, saveMeeting, removeMeeting) { request ->
+                LaunchedEffect(Unit) { loadMeetings() }
+                MeetingScreen(workspace, saveProfile, saveMeeting, removeMeeting, loadMeetings) { request ->
                     navController.navigate(request) { launchSingleTop = true }
                 }
             }
             composable(Tab.Friends.name) {
-                FriendsScreen(workspace, saveFriend, removeFriend)
+                LaunchedEffect(Unit) { loadFriends() }
+                FriendsScreen(workspace, saveFriend, removeFriend, loadFriends)
             }
             composable(Tab.Profile.name) {
                 ProfileScreen(workspace.profile, saveProfile)

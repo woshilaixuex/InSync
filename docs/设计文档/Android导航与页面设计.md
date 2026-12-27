@@ -7,7 +7,7 @@
 | 入口 | 主要操作 | 对应源码 |
 | --- | --- | --- |
 | 会议 | 快速会议、加入会议、预约和管理日程 | [MeetingScreen](../../app/src/main/java/csd/elyric/insync/feature/meeting/MeetingScreen.kt) |
-| 好友 | 按昵称或账号搜索，管理本机联系人 | [FriendsScreen](../../app/src/main/java/csd/elyric/insync/feature/friends/FriendsScreen.kt) |
+| 好友 | 按昵称或账号搜索，管理好友列表 | [FriendsScreen](../../app/src/main/java/csd/elyric/insync/feature/friends/FriendsScreen.kt) |
 | 个人 | 编辑昵称，修改入会默认设置 | [ProfileScreen](../../app/src/main/java/csd/elyric/insync/feature/profile/ProfileScreen.kt) |
 
 **进入和离开会议**

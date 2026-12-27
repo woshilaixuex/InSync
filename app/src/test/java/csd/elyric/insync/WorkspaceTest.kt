@@ -4,7 +4,8 @@ import csd.elyric.insync.data.Friend
 import csd.elyric.insync.data.Meeting
 import csd.elyric.insync.data.Profile
 import csd.elyric.insync.data.Workspace
-import csd.elyric.insync.data.WorkspaceSerializer
+import csd.elyric.insync.data.ProfileSerializer
+import csd.elyric.insync.data.StoredProfile
 import csd.elyric.insync.feature.meeting.nextSlot
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -51,10 +52,13 @@ class WorkspaceTest {
     }
 
     @Test
-    fun localWorkspaceRoundTripsWithUnicodeAndSettings() = runBlocking {
-        val data = Workspace(Profile("阿蓝", microphoneOn = true)).withFriend(friend).withMeeting(meeting)
+    fun legacyWorkspaceOnlyRestoresAndWritesProfile() = runBlocking {
+        val old = """{"profile":{"nickname":"阿蓝","microphoneOn":true},"friends":[{}],"meetings":[{}]}"""
+        val saved = ProfileSerializer.readFrom(old.byteInputStream())
+        assertEquals(StoredProfile(Profile("阿蓝", microphoneOn = true)), saved)
         val bytes = ByteArrayOutputStream()
-        WorkspaceSerializer.writeTo(data, bytes)
-        assertEquals(data, WorkspaceSerializer.readFrom(bytes.toByteArray().inputStream()))
+        ProfileSerializer.writeTo(saved, bytes)
+        assertTrue("friends" !in bytes.toString("UTF-8") && "meetings" !in bytes.toString("UTF-8"))
+        assertEquals(saved, ProfileSerializer.readFrom(bytes.toByteArray().inputStream()))
     }
 }

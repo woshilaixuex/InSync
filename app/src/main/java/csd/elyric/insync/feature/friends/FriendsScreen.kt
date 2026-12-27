@@ -42,22 +42,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import csd.elyric.insync.R
 import csd.elyric.insync.data.Friend
+import csd.elyric.insync.data.ListStatus
 import csd.elyric.insync.data.Workspace
 import csd.elyric.insync.ui.components.EditorDialog
 import csd.elyric.insync.ui.components.HeaderAction
 import csd.elyric.insync.ui.components.InsetDivider
+import csd.elyric.insync.ui.components.ListFeedback
 import csd.elyric.insync.ui.components.Page
 import java.util.UUID
 
 @Composable
-fun FriendsScreen(workspace: Workspace, save: (Friend) -> Unit, remove: (String) -> Unit) {
+fun FriendsScreen(workspace: Workspace, save: (Friend) -> Unit, remove: (String) -> Unit, retry: () -> Unit) {
+    val ready = workspace.friendsStatus == ListStatus.Ready
     var query by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val friends = remember(workspace.friends, query) { workspace.searchFriends(query) }
     val colors = MaterialTheme.colorScheme
     Page(R.string.friends, actions = {
-        HeaderAction(R.drawable.ic_friend_add, R.string.add_friend) { adding = true }
+        HeaderAction(R.drawable.ic_friend_add, R.string.add_friend, enabled = ready) { adding = true }
     }) {
         TextField(
             value = query,
@@ -87,9 +90,11 @@ fun FriendsScreen(workspace: Workspace, save: (Friend) -> Unit, remove: (String)
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.contacts_title), style = MaterialTheme.typography.titleMedium)
-            Text(friends.size.toString(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            if (ready) Text(friends.size.toString(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
-        if (friends.isEmpty()) {
+        if (!ready) {
+            ListFeedback(workspace.friendsStatus, R.string.loading_friends, retry)
+        } else if (friends.isEmpty()) {
             LazyColumn(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 item {
                     Spacer(Modifier.height(54.dp))
@@ -127,7 +132,7 @@ fun FriendsScreen(workspace: Workspace, save: (Friend) -> Unit, remove: (String)
         }
     }
     val editing = workspace.friends.find { it.id == editingId }
-    if (adding || editing != null) {
+    if (ready && (adding || editing != null)) {
         fun close() {
             adding = false
             editingId = null

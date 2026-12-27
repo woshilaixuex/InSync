@@ -21,11 +21,14 @@ data class Meeting(
     val minuteOfDay: Int,
 )
 
-@Serializable
+enum class ListStatus { Idle, Loading, Ready, Saving, Failed, Unconfigured }
+
 data class Workspace(
     val profile: Profile = Profile(),
     val friends: List<Friend> = emptyList(),
     val meetings: List<Meeting> = emptyList(),
+    val friendsStatus: ListStatus = ListStatus.Ready,
+    val meetingsStatus: ListStatus = ListStatus.Ready,
 ) {
     fun meetingsOn(day: Long) = meetings.filter { it.epochDay == day }.sortedBy { it.minuteOfDay }
 

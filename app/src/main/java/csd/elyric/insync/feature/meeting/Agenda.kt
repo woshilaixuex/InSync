@@ -37,7 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import csd.elyric.insync.R
+import csd.elyric.insync.data.ListStatus
 import csd.elyric.insync.data.Meeting
+import csd.elyric.insync.ui.components.ListFeedback
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -53,6 +55,8 @@ internal fun LazyListScope.agenda(
     today: LocalDate,
     meetings: List<Meeting>,
     onDate: (LocalDate) -> Unit,
+    status: ListStatus,
+    retry: () -> Unit,
     onEdit: (Meeting) -> Unit,
 ) {
     item(key = "calendar") {
@@ -93,7 +97,14 @@ internal fun LazyListScope.agenda(
         }
     }
     val bottom = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
-    if (meetings.isEmpty()) {
+    if (status != ListStatus.Ready) {
+        item(key = "agendaStatus") {
+            ListFeedback(
+                status, R.string.loading_meetings, retry,
+                Modifier.background(MaterialTheme.colorScheme.surface, bottom),
+            )
+        }
+    } else if (meetings.isEmpty()) {
         item(key = "emptyAgenda") {
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, bottom)

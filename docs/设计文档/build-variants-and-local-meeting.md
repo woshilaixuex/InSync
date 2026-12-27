@@ -28,6 +28,28 @@ release {
 
 在 Kotlin 中导入 `csd.elyric.insync.BuildConfig`，即可读取 `BuildConfig.SHOW_MEETING_DIAGNOSTICS`。两个包共用 namespace。可以在各自的 `app/build/generated/source/buildConfig/<构建名>/csd/elyric/insync/BuildConfig.java` 检查生成结果。构建字段会编进 APK，适合非敏感的功能开关和配置。
 
+## 网络请求与本地 JSON
+
+Debug 默认启用 `BuildConfig.MOCK_NETWORK`。通过 [createRetrofit](../../app/src/main/java/csd/elyric/insync/network/Network.kt) 创建的客户端在联网前读取 [app/src/debug/assets/mock/](../../app/src/debug/assets/mock/) 中的 UTF-8 文件。修改文件后重新构建并启动应用。
+
+| Retrofit 注解 | 相对 mock 目录的文件 | 内容 |
+| --- | --- | --- |
+| `@GET("api/profile")` | `api/profile.json` | 个人资料对象 |
+| `@GET("api/friends")` | `api/friends.json` | 好友数组 |
+| `@GET("api/meetings")` | `api/meetings.json` | 日程数组，默认 `[]` |
+
+新增接口时沿用 [WorkspaceApi](../../app/src/main/java/csd/elyric/insync/network/WorkspaceApi.kt) 的 `suspend fun ...(): Response<T>` 写法，按注解路径加上 `.json`。例如 `@GET("api/users/{id}")` 的所有 ID 共用 `api/users/{id}.json`。同路径的不同请求方法和查询参数共用文件。使用动态 `@Url` 时取实际 URL 的路径。
+
+未找到文件、文件为空白或内容为 `null` 时，拦截器返回 HTTP 204，`body()` 为 `null`。页面使用默认资料和空列表。通过 [networkRequest](../../app/src/main/java/csd/elyric/insync/network/Network.kt) 调用接口时，Mock 响应在 IO 协程中挂起 1.5 秒后返回。关闭 Mock 后没有额外等待。
+
+首次进入会议页和好友页分别请求对应列表，加载失败时可重试。切换标签保留已加载的数据。新增和编辑通过 `PUT api/friends/{id}` 或 `PUT api/meetings/{id}` 提交完整对象，删除使用同路径的 `DELETE`。成功后更新内存列表。Mock 编辑不会改写 APK 内的文件，重启进程后重新读取 JSON。DataStore 只保存昵称和入会偏好，忽略旧文件中的好友和日程。
+
+Release 始终关闭 Mock，且不打包样例。关闭 Mock 后，未配置服务地址时列表显示“尚未配置服务地址”。联调时把下方示例域名替换为实际服务地址，保留末尾斜杠。
+
+```powershell
+.\gradlew.bat :app:assembleDebug -PmockNetwork=false "-PapiBaseUrl=https://api.example.com/"
+```
+
 ## 替换一个 Compose 组件
 
 [BuildVariantContent](../../app/src/main/java/csd/elyric/insync/ui/components/BuildVariantContent.kt) 默认读取 `BuildConfig.DEBUG`。可通过 `useDebug` 对单个组件使用独立开关。下面的代码放在任意 `@Composable` 函数中即可。
@@ -57,7 +79,7 @@ BuildVariantContent(
 
 - 打开麦克风后，AudioRecord 在本机读取 PCM 并计算音量。关闭时停止采集。音频不外放，音视频不写入文件。
 - 打开视频后，CameraX 显示实时画面。设备有前后摄像头时可以翻转。切到后台暂停采集，结束会议或系统返回会释放设备。
-- 会议号只作本机标识。应用尚未连接其他设备，当前构建无需网络权限。
+- 会议号只作本机标识。应用声明了网络权限供 Retrofit 联调使用，会议音视频仍在本机处理。
 
 连接带前后摄像头、麦克风的 Android 测试设备或模拟器后，可以分开运行单元测试和界面测试。
 

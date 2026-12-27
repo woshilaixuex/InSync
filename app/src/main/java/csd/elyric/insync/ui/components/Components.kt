@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import csd.elyric.insync.R
+import csd.elyric.insync.data.ListStatus
 
 @Composable
 fun Page(
@@ -61,8 +63,39 @@ fun Page(
 }
 
 @Composable
-fun HeaderAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+fun ListFeedback(
+    status: ListStatus,
+    @StringRes loadingLabel: Int,
+    retry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when (status) {
+            ListStatus.Failed -> {
+                Text(stringResource(R.string.load_error))
+                TextButton(onClick = retry) { Text(stringResource(R.string.retry)) }
+            }
+            ListStatus.Unconfigured -> Text(stringResource(R.string.no_service))
+            ListStatus.Ready -> Unit
+            else -> {
+                CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 3.dp)
+                Text(
+                    stringResource(if (status == ListStatus.Saving) R.string.saving else loadingLabel),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun HeaderAction(@DrawableRes icon: Int, @StringRes label: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
         Box(
             Modifier.size(40.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
             contentAlignment = Alignment.Center,
